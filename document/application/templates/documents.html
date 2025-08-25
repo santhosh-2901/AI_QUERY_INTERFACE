@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Document Submission - QuickDocs{% endblock %}
+
+{% block content %}
+<!-- Document Submission Form -->
+<div class="bg-white shadow rounded-lg mb-6">
+    <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900">
+            <i class="fas fa-upload mr-2"></i>Submit Document
+        </h2>
+    </div>
+    <div class="p-6">
+        <form method="POST" action="{{ url_for('submit_document') }}" enctype="multipart/form-data" class="space-y-6">
+            <div class="grid md:grid-cols-3 gap-4">
+                <div>
+                    <label for="customer_id" class="block text-sm font-medium text-gray-700 mb-1">Customer</label>
+                    <select id="customer_id" name="customer_id" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select customer...</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.id }}">{{ customer.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="process_id" class="block text-sm font-medium text-gray-700 mb-1">Process</label>
+                    <select id="process_id" name="process_id" required disabled
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100">
+                        <option value="">Select customer first...</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="document_type_id" class="block text-sm font-medium text-gray-700 mb-1">Document Type</label>
+                    <select id="document_type_id" name="document_type_id" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select document type...</option>
+                        {% for doc_type in document_types %}
+                            <option value="{{ doc_type.id }}">{{ doc_type.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4">
+                <div>
+                    <label for="file" class="block text-sm font-medium text-gray-700 mb-1">Upload File</label>
+                    <input type="file" id="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <p class="text-xs text-gray-500 mt-1">Supported formats: PDF, JPG, PNG, DOC, DOCX</p>
+                </div>
+                <div>
+                    <label for="file_url" class="block text-sm font-medium text-gray-700 mb-1">Or File URL</label>
+                    <input type="url" id="file_url" name="file_url"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                           placeholder="https://example.com/document.pdf">
+                </div>
+            </div>
+
+            <div id="ocr-fields" class="space-y-4">
+                <h3 class="text-lg font-medium text-gray-900">Document Information (Simulated OCR)</h3>
+                <div id="dynamic-fields" class="grid md:grid-cols-2 gap-4">
+                    <!-- Dynamic fields will be populated here -->
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit" 
+                        class="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <i class="fas fa-upload mr-2"></i>Submit Document
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Submitted Documents List -->
+<div class="bg-white shadow rounded-lg">
+    <div class="px-6 py-4 border-b border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-900">
+            <i class="fas fa-file-alt mr-2"></i>Submitted Documents
+        </h2>
+    </div>
+    <div class="p-6">
+        {% if documents %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Document Info
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Customer
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Process
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                OCR Data
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Status
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Upload Date
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for doc in documents %}
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0 h-10 w-10">
+                                            <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                                <i class="fas fa-file-alt text-blue-600"></i>
+                                            </div>
+                                        </div>
+                                        <div class="ml-4">
+                                            <div class="text-sm font-medium text-gray-900">
+                                                {{ doc.document_type_name }}
+                                            </div>
+                                            {% if doc.file_url %}
+                                                <div class="text-sm text-gray-500">
+                                                    <a href="{{ doc.file_url }}" target="_blank" class="text-blue-600 hover:text-blue-800">
+                                                        <i class="fas fa-external-link-alt mr-1"></i>View File
+                                                    </a>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-medium text-gray-900">{{ doc.customer_name }}</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-medium text-gray-900">{{ doc.process_name }}</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    {% if doc.ocr_data_parsed and doc.ocr_data_parsed is mapping %}
+                                        <div class="text-sm text-gray-900">
+                                            <button class="text-blue-600 hover:text-blue-800" onclick="toggleOcrData({{ doc.id }})">
+                                                <i class="fas fa-eye mr-1"></i>View OCR Data
+                                            </button>
+                                            <div id="ocr-data-{{ doc.id }}" class="hidden mt-2 p-3 bg-gray-50 rounded-md max-w-xs">
+                                                {% for key, value in doc.ocr_data_parsed.items() %}
+                                                    <div class="mb-2">
+                                                        <span class="font-medium text-gray-700">{{ key.replace('_', ' ').title() }}:</span>
+                                                        <span class="text-gray-600">{{ value }}</span>
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    {% elif doc.ocr_extracted_data %}
+                                        <div class="text-sm text-gray-900">
+                                            <button class="text-blue-600 hover:text-blue-800" onclick="toggleOcrData({{ doc.id }})">
+                                                <i class="fas fa-eye mr-1"></i>View OCR Data (Raw)
+                                            </button>
+                                            <div id="ocr-data-{{ doc.id }}" class="hidden mt-2 p-3 bg-gray-50 rounded-md max-w-xs">
+                                                <div class="text-xs text-gray-600 font-mono break-words">
+                                                    {{ doc.ocr_extracted_data }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <span class="text-sm text-gray-500">No OCR data</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    {% if doc.validation_status == 'approved' %}
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                                            <i class="fas fa-check-circle mr-1"></i>Approved
+                                        </span>
+                                    {% elif doc.validation_status == 'rejected' %}
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+                                            <i class="fas fa-times-circle mr-1"></i>Rejected
+                                        </span>
+                                    {% else %}
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                            <i class="fas fa-clock mr-1"></i>Pending
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    {{ doc.upload_date.split(' ')[0] if doc.upload_date else 'N/A' }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-12">
+                <i class="fas fa-inbox text-gray-400 text-6xl mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">No documents submitted yet</h3>
+                <p class="text-gray-500">Documents you submit will appear here with their OCR data.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Load customer processes when customer is selected
+    $('#customer_id').change(function() {
+        const customerId = $(this).val();
+        const processSelect = $('#process_id');
+        
+        if (customerId) {
+            $.get(`/api/customers/${customerId}/processes`, function(data) {
+                processSelect.empty().append('<option value="">Select process...</option>');
+                data.forEach(function(process) {
+                    processSelect.append(`<option value="${process.id}">${process.name}</option>`);
+                });
+                processSelect.prop('disabled', false);
+            });
+        } else {
+            processSelect.empty().append('<option value="">Select customer first...</option>');
+            processSelect.prop('disabled', true);
+        }
+    });
+
+    // Load document fields when document type is selected
+    $('#document_type_id').change(function() {
+        const docTypeId = $(this).val();
+        const fieldsContainer = $('#dynamic-fields');
+        
+        if (docTypeId) {
+            $.get(`/api/document-types/${docTypeId}/fields`, function(data) {
+                fieldsContainer.empty();
+                data.fields.forEach(function(field) {
+                    const fieldName = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    fieldsContainer.append(`
+                        <div>
+                            <label for="ocr_${field}" class="block text-sm font-medium text-gray-700 mb-1">${fieldName}</label>
+                            <input type="text" id="ocr_${field}" name="ocr_${field}"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    `);
+                });
+            });
+        } else {
+            fieldsContainer.empty();
+        }
+    });
+});
+
+// Function to toggle OCR data visibility
+function toggleOcrData(docId) {
+    const ocrDiv = document.getElementById(`ocr-data-${docId}`);
+    if (ocrDiv.classList.contains('hidden')) {
+        ocrDiv.classList.remove('hidden');
+    } else {
+        ocrDiv.classList.add('hidden');
+    }
+}
+</script>
+{% endblock %}
